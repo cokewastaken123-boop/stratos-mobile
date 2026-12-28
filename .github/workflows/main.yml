@@ -48,7 +48,13 @@ jobs:
         working-directory: ./project
         run: |
           npm install @capacitor/core @capacitor/cli @capacitor/android --legacy-peer-deps
-          npx cap init "Stratos" "com.stratos.app" --web-dir dist
+          cat << 'EOF' > capacitor.config.json
+          {
+            "appId": "com.stratos.app",
+            "appName": "Stratos",
+            "webDir": "dist"
+          }
+          EOF
           npx cap add android
           npx cap sync android
 
