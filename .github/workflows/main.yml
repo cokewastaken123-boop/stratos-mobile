@@ -22,18 +22,20 @@ jobs:
             mv "$SUBDIR"/* "$SUBDIR"/.[!.]* . 2>/dev/null || true
             rmdir "$SUBDIR"
           fi
-          ls -la
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '20'
 
-      - name: Setup Java 17
+      - name: Setup Java 21
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
 
       - name: Install dependencies and build web app
         working-directory: ./project
@@ -41,28 +43,22 @@ jobs:
           npm install --legacy-peer-deps
           npm run build
 
-      - name: Inspect native and scripts folders
+      - name: Wrap web app into Android with Capacitor
         working-directory: ./project
         run: |
-          ls -la native/ || true
-          ls -la scripts/ || true
+          npm install @capacitor/core @capacitor/cli @capacitor/android --legacy-peer-deps
+          npx cap init "Stratos" "com.stratos.app" --web-dir dist
+          npx cap add android
+          npx cap sync android
 
-      - name: Build Android APK (if Android Gradle project exists)
-        working-directory: ./project
+      - name: Build Android APK
+        working-directory: ./project/android
         run: |
-          if [ -f "native/android/gradlew" ]; then
-            cd native/android && chmod +x gradlew && ./gradlew assembleDebug
-          elif [ -f "native/gradlew" ]; then
-            cd native && chmod +x gradlew && ./gradlew assembleDebug
-          elif [ -f "android/gradlew" ]; then
-            cd android && chmod +x gradlew && ./gradlew assembleDebug
-          else
-            echo "No gradlew found. Check the 'Inspect native and scripts folders' log above!"
-          fi
+          chmod +x gradlew
+          ./gradlew assembleDebug
 
-      - name: Upload APK Artifact
+      - name: Upload Stratos APK
         uses: actions/upload-artifact@v4
         with:
-          name: app-debug-apk
-          path: project/**/*.apk
-          if-no-files-found: warn
+          name: Stratos-debug-apk
+          path: project/android/app/build/outputs/apk/debug/*.apk
