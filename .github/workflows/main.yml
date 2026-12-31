@@ -2,7 +2,7 @@ name: Build Android APK
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, master ]
   workflow_dispatch:
 
 jobs:
@@ -15,12 +15,9 @@ jobs:
 
       - name: Unzip project files
         run: |
-          unzip -o "*.zip" -d project
-          cd project
-          if [ $(ls -1 | wc -l) -eq 1 ] && [ -d "$(ls -1)" ]; then
-            SUBDIR=$(ls -1)
-            mv "$SUBDIR"/* "$SUBDIR"/.[!.]* . 2>/dev/null || true
-            rmdir "$SUBDIR"
+          ZIP_FILE=$(find . -maxdepth 1 -name "*.zip" | head -n 1)
+          if [ -n "$ZIP_FILE" ]; then
+            unzip -o "$ZIP_FILE"
           fi
 
       - name: Setup Node.js
@@ -35,37 +32,35 @@ jobs:
           java-version: '21'
 
       - name: Accept preinstalled Android SDK licenses
-        run: |
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+        run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
 
       - name: Install dependencies and build web app
-        working-directory: ./project
         run: |
           npm install --legacy-peer-deps
           npm run build
 
       - name: Wrap web app into Android with Capacitor
-        working-directory: ./project
         run: |
+          rm -rf android
           npm install @capacitor/core @capacitor/cli @capacitor/android --legacy-peer-deps
           cat << 'EOF' > capacitor.config.json
           {
-            "appId": "com.stratos.app",
-            "appName": "Stratos",
+            "appId": "com.aistudio.app",
+            "appName": "AIStudioApp",
             "webDir": "dist"
           }
           EOF
           npx cap add android
           npx cap sync android
 
-      - name: Build Android APK
-        working-directory: ./project/android
+      - name: Build Debug APK
         run: |
+          cd android
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Upload Stratos APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Stratos-debug-apk
-          path: project/android/app/build/outputs/apk/debug/*.apk
+          name: app-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
