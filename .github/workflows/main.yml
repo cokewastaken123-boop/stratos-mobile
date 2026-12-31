@@ -45,8 +45,8 @@ jobs:
           npm install @capacitor/core @capacitor/cli @capacitor/android --legacy-peer-deps
           cat << 'EOF' > capacitor.config.json
           {
-            "appId": "com.aistudio.app",
-            "appName": "AIStudioApp",
+            "appId": "com.LunarDrift.Game",
+            "appName": "stratos",
             "webDir": "dist"
           }
           EOF
